@@ -10,7 +10,8 @@ class Station:
     """装载/卸料站模型"""
 
     def __init__(self, station_id: int, x: float, y: float, is_loading: bool,
-                 name: str = None, service_rate: float = 1.0, queue_limit: int = 5):
+                 name: str = None, service_rate: float = 1.0, queue_limit: int = 5,
+                 display_order: int = 0):
         self.id = station_id
         self.x = x
         self.y = y
@@ -24,6 +25,9 @@ class Station:
         # 服务能力
         self.service_rate = service_rate  # 每秒服务矿卡数
         self.queue_limit = queue_limit  # 队列上限
+
+        # 显示顺序
+        self.display_order = display_order
 
     def add_to_queue(self, truck_id: int) -> bool:
         """将矿卡加入队列"""
@@ -80,5 +84,6 @@ class Station:
             "name": self.name,
             "queue": self.queue,
             "processing_truck_id": self.processing_truck_id,
-            "queue_length": self.get_queue_length()
+            "queue_length": self.get_queue_length(),
+            "display_order": self.display_order
         }

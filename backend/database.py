@@ -54,7 +54,8 @@ def init_db():
             x REAL,
             y REAL,
             service_rate REAL DEFAULT 1.0,
-            queue_limit INTEGER DEFAULT 5
+            queue_limit INTEGER DEFAULT 5,
+            display_order INTEGER DEFAULT 0
         )
     ''')
 
@@ -68,7 +69,8 @@ def init_db():
             x REAL,
             y REAL,
             service_rate REAL DEFAULT 1.0,
-            queue_limit INTEGER DEFAULT 5
+            queue_limit INTEGER DEFAULT 5,
+            display_order INTEGER DEFAULT 0
         )
     ''')
 
@@ -105,8 +107,52 @@ def init_db():
     conn.commit()
     conn.close()
 
+    # 数据迁移：为已有站点分配 display_order
+    _migrate_display_order()
 
-# ========== 方案管理 ==========
+
+def _migrate_display_order():
+    """为已有站点分配 display_order（用于已存在的表添加新字段）"""
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+        # 首先检查列是否存在，如果不存在则添加
+        cursor.execute("PRAGMA table_info(loading_stations)")
+        columns = [col[1] for col in cursor.fetchall()]
+        if 'display_order' not in columns:
+            cursor.execute('ALTER TABLE loading_stations ADD COLUMN display_order INTEGER DEFAULT 0')
+
+        cursor.execute("PRAGMA table_info(unloading_stations)")
+        columns = [col[1] for col in cursor.fetchall()]
+        if 'display_order' not in columns:
+            cursor.execute('ALTER TABLE unloading_stations ADD COLUMN display_order INTEGER DEFAULT 0')
+
+        # 为已有站点分配顺序
+        cursor.execute('''
+            UPDATE loading_stations
+            SET display_order = (
+                SELECT COUNT(*) FROM loading_stations AS t2
+                WHERE t2.id <= loading_stations.id
+            )
+            WHERE display_order = 0 OR display_order IS NULL
+        ''')
+
+        cursor.execute('''
+            UPDATE unloading_stations
+            SET display_order = (
+                SELECT COUNT(*) FROM unloading_stations AS t2
+                WHERE t2.id <= unloading_stations.id
+            )
+            WHERE display_order = 0 OR display_order IS NULL
+        ''')
+
+        conn.commit()
+    except Exception as e:
+        print(f"Migration error: {e}")
+        conn.rollback()
+    finally:
+        conn.close()
 
 def create_scheme(name: str) -> int:
     """创建配置方案"""
@@ -232,8 +278,8 @@ def get_loading_stations(scheme_id: int) -> List[Dict]:
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute('''
-        SELECT id, station_id, name, x, y, service_rate, queue_limit
-        FROM loading_stations WHERE scheme_id = ?
+        SELECT id, station_id, name, x, y, service_rate, queue_limit, display_order
+        FROM loading_stations WHERE scheme_id = ? ORDER BY display_order
     ''', (scheme_id,))
     rows = cursor.fetchall()
     conn.close()
@@ -251,13 +297,19 @@ def add_loading_station(scheme_id: int, data: Dict) -> int:
     """添加装载站"""
     conn = get_db()
     cursor = conn.cursor()
+
+    # 获取当前最大 display_order
+    cursor.execute('SELECT MAX(display_order) FROM loading_stations WHERE scheme_id = ?', (scheme_id,))
+    result = cursor.fetchone()
+    max_order = (result[0] + 1) if result[0] is not None else 0
+
     cursor.execute('''
-        INSERT INTO loading_stations (scheme_id, station_id, name, x, y, service_rate, queue_limit)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO loading_stations (scheme_id, station_id, name, x, y, service_rate, queue_limit, display_order)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ''', (scheme_id, data.get('station_id'),
           data.get('name', '新装载站'),
           data.get('x', 0), data.get('y', 0),
-          data.get('service_rate', 1.0), data.get('queue_limit', 5)))
+          data.get('service_rate', 1.0), data.get('queue_limit', 5), max_order))
     station_id = cursor.lastrowid
     conn.commit()
     conn.close()
@@ -296,8 +348,8 @@ def get_unloading_stations(scheme_id: int) -> List[Dict]:
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute('''
-        SELECT id, station_id, name, x, y, service_rate, queue_limit
-        FROM unloading_stations WHERE scheme_id = ?
+        SELECT id, station_id, name, x, y, service_rate, queue_limit, display_order
+        FROM unloading_stations WHERE scheme_id = ? ORDER BY display_order
     ''', (scheme_id,))
     rows = cursor.fetchall()
     conn.close()
@@ -314,13 +366,19 @@ def add_unloading_station(scheme_id: int, data: Dict) -> int:
     """添加卸载站"""
     conn = get_db()
     cursor = conn.cursor()
+
+    # 获取当前最大 display_order
+    cursor.execute('SELECT MAX(display_order) FROM unloading_stations WHERE scheme_id = ?', (scheme_id,))
+    result = cursor.fetchone()
+    max_order = (result[0] + 1) if result[0] is not None else 0
+
     cursor.execute('''
-        INSERT INTO unloading_stations (scheme_id, station_id, name, x, y, service_rate, queue_limit)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO unloading_stations (scheme_id, station_id, name, x, y, service_rate, queue_limit, display_order)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ''', (scheme_id, data.get('station_id'),
           data.get('name', '新卸载站'),
           data.get('x', 0), data.get('y', 0),
-          data.get('service_rate', 1.0), data.get('queue_limit', 5)))
+          data.get('service_rate', 1.0), data.get('queue_limit', 5), max_order))
     station_id = cursor.lastrowid
     conn.commit()
     conn.close()
@@ -671,6 +729,63 @@ def import_from_json(scheme_id: int, json_path: str):
 
     conn.commit()
     conn.close()
+
+
+# ========== 站点显示顺序 ==========
+
+def get_station_order(scheme_id: int) -> Dict:
+    """获取站点显示顺序"""
+    conn = get_db()
+    cursor = conn.cursor()
+
+    # 获取装载站顺序
+    cursor.execute('''
+        SELECT id, display_order FROM loading_stations
+        WHERE scheme_id = ? ORDER BY display_order
+    ''', (scheme_id,))
+    loading_order = [row['id'] for row in cursor.fetchall()]
+
+    # 获取卸载站顺序
+    cursor.execute('''
+        SELECT id, display_order FROM unloading_stations
+        WHERE scheme_id = ? ORDER BY display_order
+    ''', (scheme_id,))
+    unloading_order = [row['id'] for row in cursor.fetchall()]
+
+    conn.close()
+    return {
+        'loading_order': loading_order,
+        'unloading_order': unloading_order
+    }
+
+
+def update_station_order(scheme_id: int, data: Dict) -> bool:
+    """更新站点显示顺序"""
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+        loading_order = data.get('loading_order', [])
+        for idx, station_id in enumerate(loading_order):
+            cursor.execute('''
+                UPDATE loading_stations SET display_order = ?
+                WHERE id = ? AND scheme_id = ?
+            ''', (idx, station_id, scheme_id))
+
+        unloading_order = data.get('unloading_order', [])
+        for idx, station_id in enumerate(unloading_order):
+            cursor.execute('''
+                UPDATE unloading_stations SET display_order = ?
+                WHERE id = ? AND scheme_id = ?
+            ''', (idx, station_id, scheme_id))
+
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return False
 
 
 # 初始化数据库

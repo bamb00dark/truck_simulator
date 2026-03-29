@@ -4,6 +4,7 @@ class ApiClient {
     constructor() {
         this.socket = null;
         this.listeners = {};
+        this.baseUrl = '';  // 使用相对路径，假设后端和前端同源
     }
 
     connect() {
@@ -75,6 +76,34 @@ class ApiClient {
 
     stop() {
         this.sendControl('stop');
+    }
+
+    // HTTP 请求方法
+    async get(url) {
+        const response = await fetch(this.baseUrl + url);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return response.json();
+    }
+
+    async put(url, data) {
+        const response = await fetch(this.baseUrl + url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return response.json();
+    }
+
+    async getActiveSchemeId() {
+        try {
+            const schemes = await this.get('/api/schemes');
+            const active = schemes.find(s => s.is_active);
+            return active ? active.id : (schemes.length > 0 ? schemes[0].id : null);
+        } catch (e) {
+            console.error('Failed to get active scheme:', e);
+            return null;
+        }
     }
 }
 

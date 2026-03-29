@@ -70,7 +70,8 @@ class SimulationEngine:
                 is_loading=True,
                 name=station_cfg.get('name', f"装载站 {station_cfg['id']}"),
                 service_rate=station_cfg.get('service_rate', 1.0),
-                queue_limit=station_cfg.get('queue_limit', 5)
+                queue_limit=station_cfg.get('queue_limit', 5),
+                display_order=station_cfg.get('display_order', 0)
             )
             self.loading_stations.append(station)
 
@@ -84,7 +85,8 @@ class SimulationEngine:
                 is_loading=False,
                 name=station_cfg.get('name', f"卸料站 {station_cfg['id']}"),
                 service_rate=station_cfg.get('service_rate', 1.0),
-                queue_limit=station_cfg.get('queue_limit', 5)
+                queue_limit=station_cfg.get('queue_limit', 5),
+                display_order=station_cfg.get('display_order', 0)
             )
             self.unloading_stations.append(station)
 
@@ -216,7 +218,8 @@ class SimulationEngine:
                 is_loading=True,
                 name=station_cfg.get('name', '装载站'),
                 service_rate=station_cfg.get('service_rate', 1.0),
-                queue_limit=station_cfg.get('queue_limit', 5)
+                queue_limit=station_cfg.get('queue_limit', 5),
+                display_order=station_cfg.get('display_order', 0)
             )
             self.loading_stations.append(station)
 
@@ -229,7 +232,8 @@ class SimulationEngine:
                 is_loading=False,
                 name=station_cfg.get('name', '卸载站'),
                 service_rate=station_cfg.get('service_rate', 1.0),
-                queue_limit=station_cfg.get('queue_limit', 5)
+                queue_limit=station_cfg.get('queue_limit', 5),
+                display_order=station_cfg.get('display_order', 0)
             )
             self.unloading_stations.append(station)
 
@@ -447,13 +451,17 @@ class SimulationEngine:
 
     def get_state(self):
         """获取仿真状态"""
+        # 按 display_order 排序返回站点
+        loading_sorted = sorted(self.loading_stations, key=lambda s: s.display_order)
+        unloading_sorted = sorted(self.unloading_stations, key=lambda s: s.display_order)
+
         return {
             "running": self.running,
             "speed": self.speed,
             "stop_mode": self.stop_mode,
             "trucks": [t.to_dict() for t in self.trucks],
-            "loading_stations": [s.to_dict() for s in self.loading_stations],
-            "unloading_stations": [s.to_dict() for s in self.unloading_stations],
+            "loading_stations": [s.to_dict() for s in loading_sorted],
+            "unloading_stations": [s.to_dict() for s in unloading_sorted],
             "parking": {"x": self.parking_x, "y": self.parking_y},
             "road_edges": list(self.road_network.get_edges()),
             "road_nodes": {k: {"x": v.x, "y": v.y} for k, v in self.road_network.nodes.items()}

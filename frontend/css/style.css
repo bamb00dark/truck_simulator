@@ -272,10 +272,32 @@ main {
 
 .queue-item {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     padding: 8px 12px;
     background: rgba(255, 255, 255, 0.05);
     border-radius: 6px;
+    cursor: grab;
+    transition: background 0.2s, opacity 0.2s;
+}
+
+.queue-item:active {
+    cursor: grabbing;
+}
+
+.queue-item .drag-handle {
+    color: #888;
+    margin-right: 8px;
+    font-size: 14px;
+}
+
+.queue-item.dragging {
+    opacity: 0.5;
+    background: rgba(0, 212, 255, 0.2);
+}
+
+.queue-item.drag-over {
+    border-top: 2px solid #00d4ff;
 }
 
 .queue-item .name {

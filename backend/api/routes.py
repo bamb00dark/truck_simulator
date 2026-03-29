@@ -128,6 +128,21 @@ def init_routes(socketio, engine):
         success = database.delete_unloading_station(station_id)
         return jsonify({'success': success})
 
+    # ========== 站点显示顺序 ==========
+
+    @api_bp.route('/schemes/<int:scheme_id>/station-order', methods=['GET'])
+    def get_station_order(scheme_id):
+        """获取站点显示顺序"""
+        order = database.get_station_order(scheme_id)
+        return jsonify(order)
+
+    @api_bp.route('/schemes/<int:scheme_id>/station-order', methods=['PUT'])
+    def update_station_order(scheme_id):
+        """更新站点显示顺序"""
+        data = request.get_json()
+        success = database.update_station_order(scheme_id, data)
+        return jsonify({'success': success})
+
     # ========== 道路网络 ==========
 
     @api_bp.route('/schemes/<int:scheme_id>/road-network', methods=['GET'])

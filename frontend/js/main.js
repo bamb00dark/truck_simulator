@@ -6,6 +6,7 @@ class TruckSimulatorApp {
         this.state = null;
         this.isPaused = false;
         this.editMode = false;
+        this.skipNextStateUpdate = false;  // 跳过下一次状态更新（用于拖拽后保留本地状态）
     }
 
     async init() {
@@ -14,6 +15,46 @@ class TruckSimulatorApp {
 
         // 监听状态更新
         api.on('state', (state) => {
+            // 如果刚保存了排序，跳过这次状态更新以保留本地状态
+            if (this.skipNextStateUpdate) {
+                this.skipNextStateUpdate = false;
+                // 只更新 queue_length 等动态数据，不更新 display_order
+                if (this.state && this.state.loading_stations && state.loading_stations) {
+                    state.loading_stations.forEach(serverStation => {
+                        const localStation = this.state.loading_stations.find(s => s.id === serverStation.id);
+                        if (localStation) {
+                            serverStation.display_order = localStation.display_order;
+                        }
+                    });
+                }
+                if (this.state && this.state.unloading_stations && state.unloading_stations) {
+                    state.unloading_stations.forEach(serverStation => {
+                        const localStation = this.state.unloading_stations.find(s => s.id === serverStation.id);
+                        if (localStation) {
+                            serverStation.display_order = localStation.display_order;
+                        }
+                    });
+                }
+            }
+
+            // 始终保留本地的 display_order
+            if (this.state && this.state.loading_stations && state.loading_stations) {
+                state.loading_stations.forEach(serverStation => {
+                    const localStation = this.state.loading_stations.find(s => s.id === serverStation.id);
+                    if (localStation && localStation.display_order !== undefined) {
+                        serverStation.display_order = localStation.display_order;
+                    }
+                });
+            }
+            if (this.state && this.state.unloading_stations && state.unloading_stations) {
+                state.unloading_stations.forEach(serverStation => {
+                    const localStation = this.state.unloading_stations.find(s => s.id === serverStation.id);
+                    if (localStation && localStation.display_order !== undefined) {
+                        serverStation.display_order = localStation.display_order;
+                    }
+                });
+            }
+
             // 在编辑模式下，不完全覆盖本地状态（因为本地可能有很多编辑操作）
             // 只更新非道路网络的数据（矿卡、站点队列等），但站点名称需要更新
             if (this.editMode && this.state) {
@@ -27,6 +68,8 @@ class TruckSimulatorApp {
                         const local = this.state.loading_stations?.find(ls => ls.id === s.id);
                         if (local) {
                             local.name = s.name;
+                            local.display_order = s.display_order;
+                            local.queue_length = s.queue_length;
                         } else {
                             // 新增的站点也要添加
                             this.state.loading_stations.push(s);
@@ -38,6 +81,8 @@ class TruckSimulatorApp {
                         const local = this.state.unloading_stations?.find(us => us.id === s.id);
                         if (local) {
                             local.name = s.name;
+                            local.display_order = s.display_order;
+                            local.queue_length = s.queue_length;
                         } else {
                             // 新增的站点也要添加
                             this.state.unloading_stations.push(s);
@@ -791,28 +836,212 @@ class TruckSimulatorApp {
         document.getElementById('stat-avg-speed').textContent = avgSpeed.toFixed(1);
     }
 
-    updateLoadingQueues() {
+    updateLoadingQueues(forceRebuild = false) {
         const container = document.getElementById('loading-queues');
         const loadingStations = this.state.loading_stations || [];
 
-        container.innerHTML = loadingStations.map((station, index) => `
-            <div class="queue-item">
-                <span class="name">${station.name}</span>
-                <span class="length">${station.queue_length}</span>
-            </div>
-        `).join('');
+        // 如果 DOM 中已有元素且 display_order 没有变化，保持 DOM 顺序（但更新 queue_length）
+        if (!forceRebuild) {
+            const existingItems = container.querySelectorAll('.queue-item');
+            if (existingItems.length > 0 && loadingStations.length === existingItems.length) {
+                // 检查是否需要更新
+                const currentOrder = [...existingItems].map(el => parseInt(el.dataset.stationId));
+                const expectedOrder = [...loadingStations]
+                    .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+                    .map(s => s.id);
+
+                // 如果顺序一致，不需要重建 DOM
+                if (currentOrder.every((id, idx) => id === expectedOrder[idx])) {
+                    // 更新 queue_length 显示
+                    existingItems.forEach(item => {
+                        const stationId = parseInt(item.dataset.stationId);
+                        const station = loadingStations.find(s => s.id === stationId);
+                        if (station) {
+                            const lengthEl = item.querySelector('.length');
+                            if (lengthEl) lengthEl.textContent = station.queue_length;
+                        }
+                    });
+                    return;
+                }
+            }
+        }
+
+        // 强制重建或顺序不一致，按 display_order 排序
+        const sortedStations = [...loadingStations].sort((a, b) => {
+            return (a.display_order || 0) - (b.display_order || 0);
+        });
+
+        // 清除现有内容
+        container.innerHTML = '';
+
+        // 创建文档片段一次性添加所有元素
+        const fragment = document.createDocumentFragment();
+        sortedStations.forEach(station => {
+            const div = document.createElement('div');
+            div.className = 'queue-item';
+            div.draggable = true;
+            div.dataset.stationId = station.id;
+            div.dataset.stationType = 'loading';
+            div.innerHTML = `<span class="drag-handle">☰</span><span class="name">${station.name}</span><span class="length">${station.queue_length}</span>`;
+            fragment.appendChild(div);
+        });
+        container.appendChild(fragment);
+
+        this.initQueueDragEvents(container);
     }
 
-    updateUnloadingQueues() {
+    updateUnloadingQueues(forceRebuild = false) {
         const container = document.getElementById('unloading-queues');
         const unloadingStations = this.state.unloading_stations || [];
 
-        container.innerHTML = unloadingStations.map((station, index) => `
-            <div class="queue-item">
-                <span class="name">${station.name}</span>
-                <span class="length">${station.queue_length}</span>
-            </div>
-        `).join('');
+        // 如果 DOM 中已有元素且 display_order 没有变化，保持 DOM 顺序（但更新 queue_length）
+        if (!forceRebuild) {
+            const existingItems = container.querySelectorAll('.queue-item');
+            if (existingItems.length > 0 && unloadingStations.length === existingItems.length) {
+                // 检查是否需要更新
+                const currentOrder = [...existingItems].map(el => parseInt(el.dataset.stationId));
+                const expectedOrder = [...unloadingStations]
+                    .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+                    .map(s => s.id);
+
+                // 如果顺序一致，不需要重建 DOM
+                if (currentOrder.every((id, idx) => id === expectedOrder[idx])) {
+                    // 更新 queue_length 显示
+                    existingItems.forEach(item => {
+                        const stationId = parseInt(item.dataset.stationId);
+                        const station = unloadingStations.find(s => s.id === stationId);
+                        if (station) {
+                            const lengthEl = item.querySelector('.length');
+                            if (lengthEl) lengthEl.textContent = station.queue_length;
+                        }
+                    });
+                    return;
+                }
+            }
+        }
+
+        // 强制重建或顺序不一致，按 display_order 排序
+        const sortedStations = [...unloadingStations].sort((a, b) => {
+            return (a.display_order || 0) - (b.display_order || 0);
+        });
+
+        // 清除现有内容
+        container.innerHTML = '';
+
+        // 创建文档片段一次性添加所有元素
+        const fragment = document.createDocumentFragment();
+        sortedStations.forEach(station => {
+            const div = document.createElement('div');
+            div.className = 'queue-item';
+            div.draggable = true;
+            div.dataset.stationId = station.id;
+            div.dataset.stationType = 'unloading';
+            div.innerHTML = `<span class="drag-handle">☰</span><span class="name">${station.name}</span><span class="length">${station.queue_length}</span>`;
+            fragment.appendChild(div);
+        });
+        container.appendChild(fragment);
+
+        this.initQueueDragEvents(container);
+    }
+
+    initQueueDragEvents(container) {
+        const app = this;  // 保存 app 实例引用
+
+        container.querySelectorAll('.queue-item').forEach(item => {
+            item.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', item.dataset.stationId);
+                e.dataTransfer.setData('text/station-type', item.dataset.stationType);
+                item.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            item.addEventListener('dragend', () => {
+                container.querySelectorAll('.queue-item').forEach(i => {
+                    i.classList.remove('dragging', 'drag-over');
+                });
+            });
+
+            item.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                const draggedId = e.dataTransfer.getData('text/plain');
+                if (item.dataset.stationId !== draggedId) {
+                    item.classList.add('drag-over');
+                }
+            });
+
+            item.addEventListener('dragleave', () => {
+                item.classList.remove('drag-over');
+            });
+
+            item.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const draggedId = parseInt(e.dataTransfer.getData('text/plain'));
+                const stationType = e.dataTransfer.getData('text/station-type');
+
+                // 找到被拖拽的元素
+                const draggedEl = container.querySelector(`[data-station-id="${draggedId}"]`);
+                if (!draggedEl || draggedEl === item) {
+                    return;
+                }
+
+                // 重新排序 DOM
+                if (draggedEl.nextSibling === item) {
+                    // 如果被拖拽元素正好在目标元素前面，不需要移动
+                    // 但这里应该是 dragIdx < dropIdx 的情况已经被处理了
+                }
+                const items = [...container.querySelectorAll('.queue-item')];
+                const draggedIdx = items.indexOf(draggedEl);
+                const dropIdx = items.indexOf(item);
+
+                if (draggedIdx < dropIdx) {
+                    item.parentNode.insertBefore(draggedEl, item.nextSibling);
+                } else {
+                    item.parentNode.insertBefore(draggedEl, item);
+                }
+
+                // 更新状态中的 display_order
+                const updatedItems = [...container.querySelectorAll('.queue-item')];
+                const stationList = stationType === 'loading'
+                    ? app.state.loading_stations
+                    : app.state.unloading_stations;
+
+                updatedItems.forEach((el, idx) => {
+                    const elStationId = parseInt(el.dataset.stationId);
+                    const station = stationList.find(s => s.id === elStationId);
+                    if (station) {
+                        station.display_order = idx;
+                    }
+                });
+
+                // 保存到服务器
+                app.skipNextStateUpdate = true;
+                app.saveStationOrder();
+            });
+        });
+    }
+
+    async saveStationOrder() {
+
+        const loadingOrder = (this.state.loading_stations || [])
+            .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+            .map(s => s.id);
+
+        const unloadingOrder = (this.state.unloading_stations || [])
+            .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+            .map(s => s.id);
+
+        const schemeId = await api.getActiveSchemeId();
+        if (schemeId) {
+            try {
+                await api.put(`/api/schemes/${schemeId}/station-order`, {
+                    loading_order: loadingOrder,
+                    unloading_order: unloadingOrder
+                });
+            } catch (e) {
+                console.error('Failed to save station order:', e);
+            }
+        }
     }
 
     updateTruckDetail() {
