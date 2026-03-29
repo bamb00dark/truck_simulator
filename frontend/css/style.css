@@ -1,0 +1,666 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    min-height: 100vh;
+    color: #fff;
+}
+
+.container {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+h1 {
+    font-size: 28px;
+    color: #00d4ff;
+}
+
+.tabs {
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 4px;
+    border-radius: 8px;
+}
+
+.tab {
+    padding: 8px 20px;
+    border: none;
+    background: transparent;
+    color: #aaa;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.tab:hover {
+    color: #fff;
+}
+
+.tab.active {
+    background: #00d4ff;
+    color: #000;
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.btn {
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-start {
+    background: #00c853;
+    color: white;
+}
+
+.btn-start:hover {
+    background: #00a043;
+}
+
+.btn-pause {
+    background: #ff9800;
+    color: white;
+}
+
+.btn-pause:hover {
+    background: #f57c00;
+}
+
+.btn-reset {
+    background: #f44336;
+    color: white;
+}
+
+.btn-reset:hover {
+    background: #d32f2f;
+}
+
+.btn-edit {
+    background: #9c27b0;
+    color: white;
+    margin-left: auto;
+}
+
+.btn-edit:hover {
+    background: #7b1fa2;
+}
+
+.btn-edit.active {
+    background: #7b1fa2;
+    border: 2px solid #e1bee7;
+}
+
+.simulation-toolbar.edit-mode {
+    background: #f3e5f5;
+    border-color: #9c27b0;
+}
+
+.speed-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+}
+
+.speed-control label {
+    color: #aaa;
+}
+
+#speed-slider {
+    width: 100px;
+}
+
+#speed-value {
+    min-width: 40px;
+    color: #00d4ff;
+    font-weight: 600;
+}
+
+main {
+    display: flex;
+    gap: 20px;
+}
+
+.simulation-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 15px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.toolbar-label {
+    color: #aaa;
+    font-size: 14px;
+}
+
+.drag-source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 15px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    cursor: grab;
+    transition: all 0.3s ease;
+}
+
+.drag-source:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.drag-source:active {
+    cursor: grabbing;
+}
+
+.drag-icon {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+}
+
+.drag-icon.loading {
+    background: #22c55e;
+}
+
+.drag-icon.unloading {
+    background: #ef4444;
+}
+
+.drag-icon.road {
+    background: #3b82f6;
+}
+
+.toolbar-hint {
+    color: #666;
+    font-size: 12px;
+    margin-left: auto;
+}
+
+.canvas-container {
+    flex: 1;
+    background: #0a0a15;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.canvas-container.drag-over {
+    box-shadow: 0 0 0 3px #00d4ff;
+}
+
+#simulation-canvas {
+    display: block;
+    background: #0d1117;
+    border-radius: 8px;
+}
+
+.stats-panel {
+    width: 280px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.stats-panel h2 {
+    color: #00d4ff;
+    font-size: 20px;
+    margin-bottom: 15px;
+}
+
+.stats-panel h3 {
+    color: #aaa;
+    font-size: 14px;
+    margin-top: 20px;
+    margin-bottom: 10px;
+}
+
+.stat-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.stat-label {
+    color: #aaa;
+}
+
+.stat-value {
+    color: #00d4ff;
+    font-weight: 600;
+}
+
+.queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.queue-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+}
+
+.queue-item .name {
+    color: #fff;
+}
+
+.queue-item .length {
+    color: #ff9800;
+    font-weight: 600;
+}
+
+.truck-state {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+}
+
+/* 矿卡详情表格状态样式 */
+#truck-detail-table .truck-state {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+#truck-detail-table .truck-state.idle {
+    background: #666;
+    color: #fff;
+}
+
+#truck-detail-table .truck-state.to_loading,
+#truck-detail-table .truck-state.to_unloading {
+    background: #2196f3;
+    color: #fff;
+}
+
+#truck-detail-table .truck-state.waiting_to_load,
+#truck-detail-table .truck-state.waiting_to_unload {
+    background: #8b5cf6;
+    color: #fff;
+}
+
+#truck-detail-table .truck-state.loading,
+#truck-detail-table .truck-state.unloading {
+    background: #ff9800;
+    color: #fff;
+}
+
+#truck-detail-table .truck-state.to_parking {
+    background: #00bcd4;
+    color: #fff;
+}
+
+.view-container {
+    flex: 1;
+}
+
+.truck-detail-list {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 20px;
+    max-height: 760px;
+    overflow-y: auto;
+}
+
+#truck-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#truck-detail-table th,
+#truck-detail-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#truck-detail-table th {
+    color: #00d4ff;
+    font-weight: 600;
+    font-size: 14px;
+    position: sticky;
+    top: 0;
+    background: rgba(26, 26, 46, 0.95);
+}
+
+#truck-detail-table td {
+    color: #fff;
+    font-size: 13px;
+}
+
+#truck-detail-table td:nth-child(8) {
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-family: monospace;
+    font-size: 11px;
+    min-width: 400px;
+    max-width: 600px;
+}
+
+#truck-detail-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* 配置面板样式 */
+.config-panel {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.config-section {
+    margin-bottom: 30px;
+}
+
+.config-section h3 {
+    color: #00d4ff;
+    font-size: 18px;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.scheme-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.scheme-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 15px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.scheme-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.scheme-item.active {
+    background: rgba(0, 212, 255, 0.2);
+    border: 1px solid #00d4ff;
+}
+
+.scheme-name {
+    flex: 1;
+    font-weight: 500;
+}
+
+.active-tag {
+    background: #00c853;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.btn-delete {
+    background: #f44336;
+    color: white;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.scheme-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.scheme-actions input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.btn-small {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.btn-small:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.config-form {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.form-group label {
+    color: #aaa;
+    font-size: 14px;
+}
+
+.form-group input {
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 14px;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #00d4ff;
+}
+
+.btn-primary {
+    background: #00d4ff;
+    color: #000;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.btn-primary:hover {
+    background: #00b8e6;
+}
+
+.btn-danger {
+    background: #f44336;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.btn-danger:hover {
+    background: #d32f2f;
+}
+
+.station-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.station-tab {
+    padding: 8px 20px;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: #aaa;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.station-tab.active {
+    background: #00d4ff;
+    color: #000;
+}
+
+.stations-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.station-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 15px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+}
+
+.station-name {
+    flex: 1;
+}
+
+.station-info {
+    color: #aaa;
+    font-size: 12px;
+}
+
+.btn-edit {
+    background: #2196f3;
+    color: white;
+    border: none;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.btn-edit:hover {
+    background: #1976d2;
+}
+
+.empty-tip {
+    color: #666;
+    text-align: center;
+    padding: 20px;
+}
+
+/* 模态框 */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: #1a1a2e;
+    border-radius: 12px;
+    padding: 30px;
+    width: 400px;
+    max-width: 90%;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: move;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #333;
+}
+
+.modal-header h3 {
+    color: #00d4ff;
+    margin: 0;
+}
+
+.modal-close {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 24px;
+    color: #aaa;
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    color: #fff;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+

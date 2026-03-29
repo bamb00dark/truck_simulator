@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>矿卡仿真系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>矿卡仿真系统</h1>
+            <div class="tabs">
+                <button id="tab-simulation" class="tab active">仿真视图</button>
+                <button id="tab-truck-detail" class="tab">矿卡详情</button>
+                <button id="tab-config" class="tab">配置管理</button>
+            </div>
+            <div class="controls">
+                <button id="btn-start" class="btn btn-start">开始</button>
+                <button id="btn-pause" class="btn btn-pause" style="display: none;">暂停</button>
+                <button id="btn-stop" class="btn btn-stop">结束</button>
+                <button id="btn-reset" class="btn btn-reset">重置</button>
+                <div class="speed-control">
+                    <label>速度:</label>
+                    <input type="range" id="speed-slider" min="0.5" max="5" step="0.5" value="1">
+                    <span id="speed-value">1.0x</span>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div id="simulation-view" class="view-container">
+                <div class="simulation-toolbar">
+                    <span class="toolbar-label">拖拽添加:</span>
+                    <div class="drag-source" draggable="true" data-station-type="loading">
+                        <div class="drag-icon loading"></div>
+                        <span>装载站</span>
+                    </div>
+                    <div class="drag-source" draggable="true" data-station-type="unloading">
+                        <div class="drag-icon unloading"></div>
+                        <span>卸载站</span>
+                    </div>
+                    <div class="drag-source" draggable="true" data-station-type="road_node">
+                        <div class="drag-icon road"></div>
+                        <span>道路节点</span>
+                    </div>
+                    <button id="btn-edit-mode" class="btn btn-edit">编辑模式</button>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="simulation-canvas" width="1200" height="800"></canvas>
+                </div>
+            </div>
+
+            <div id="truck-detail-view" class="view-container" style="display: none;">
+                <div class="truck-detail-list">
+                    <table id="truck-detail-table">
+                        <thead>
+                            <tr>
+                                <th>编号</th>
+                                <th>状态</th>
+                                <th>当前坐标</th>
+                                <th>起点坐标</th>
+                                <th>终点坐标</th>
+                                <th>当前载重</th>
+                                <th>总载重</th>
+                                <th>路径点</th>
+                            </tr>
+                        </thead>
+                        <tbody id="truck-detail-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="config-view" class="view-container" style="display: none;">
+                <div class="config-panel">
+                    <div class="config-section">
+                        <h3>配置方案</h3>
+                        <div class="scheme-list" id="scheme-list"></div>
+                        <div class="scheme-actions">
+                            <input type="text" id="new-scheme-name" placeholder="新方案名称">
+                            <button id="btn-create-scheme" class="btn btn-small">新建方案</button>
+                            <button id="btn-import-config" class="btn btn-small">从 JSON 导入</button>
+                        </div>
+                    </div>
+                    <div class="config-section" id="truck-config-section" style="display: none;">
+                        <h3>车辆配置</h3>
+                        <div class="config-form" id="truck-config-form"></div>
+                        <button id="btn-save-truck-config" class="btn btn-small">保存</button>
+                    </div>
+                    <div class="config-section" id="parking-config-section" style="display: none;">
+                        <h3>停车场配置</h3>
+                        <div class="config-form" id="parking-config-form"></div>
+                        <button id="btn-save-parking-config" class="btn btn-small">保存</button>
+                    </div>
+                    <div class="config-section" id="stations-config-section" style="display: none;">
+                        <h3>站点配置</h3>
+                        <div class="station-tabs">
+                            <button class="station-tab active" data-type="loading">装载站</button>
+                            <button class="station-tab" data-type="unloading">卸载站</button>
+                        </div>
+                        <div class="stations-list" id="stations-list"></div>
+                        <button id="btn-add-station" class="btn btn-small">添加站点</button>
+                    </div>
+                    <div class="config-section" id="load-config-section" style="display: none;">
+                        <button id="btn-load-config" class="btn btn-primary">加载此配置到仿真</button>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="stats-panel">
+                <h2>统计信息</h2>
+                <div class="stat-item">
+                    <span class="stat-label">矿卡总数:</span>
+                    <span id="stat-total-trucks" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">总行驶距离:</span>
+                    <span id="stat-total-distance" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">总运输次数:</span>
+                    <span id="stat-total-trips" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">平均速度:</span>
+                    <span id="stat-avg-speed" class="stat-value">0</span>
+                </div>
+
+                <h3>装载站队列</h3>
+                <div id="loading-queues" class="queue-list"></div>
+
+                <h3>卸载站队列</h3>
+                <div id="unloading-queues" class="queue-list"></div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- 站点编辑模态框 -->
+    <div id="station-modal" class="modal" style="display: none;">
+        <div class="modal-content" id="modal-draggable">
+            <div class="modal-header">
+                <h3>编辑站点</h3>
+                <span class="modal-close">&times;</span>
+            </div>
+            <form id="station-form">
+                <input type="hidden" id="station-db-id">
+                <input type="hidden" id="station-type">
+                <div class="form-group">
+                    <label>名称:</label>
+                    <input type="text" id="station-name" required>
+                </div>
+                <div class="form-group">
+                    <label>X 坐标:</label>
+                    <input type="number" id="station-x" required>
+                </div>
+                <div class="form-group">
+                    <label>Y 坐标:</label>
+                    <input type="number" id="station-y" required>
+                </div>
+                <div class="form-group">
+                    <label>服务速率:</label>
+                    <input type="number" id="station-service-rate" step="0.1" min="0.1" value="1.0" required>
+                </div>
+                <div class="form-group">
+                    <label>队列上限:</label>
+                    <input type="number" id="station-queue-limit" min="1" value="5" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-danger" id="btn-delete-station">删除</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/canvas.js"></script>
+    <script src="js/config-panel.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
