@@ -256,41 +256,8 @@ class SimulationEngine:
         for edge in edges:
             self.road_network.add_edge(edge[0], edge[1])
 
-        # 自动连接站点到最近的道路节点（仅当没有用户自定义连接时）
-        # 装载站
-        for i, station in enumerate(self.loading_stations):
-            node_id = -(i + 1)
-            nearest = self.road_network._find_nearest_node(station.x, station.y)
-            if nearest and nearest.id >= 0:
-                # 检查是否已经有用户添加的连接
-                has_connection = any(
-                    neighbor == nearest.id
-                    for neighbor, _ in self.road_network.nodes[node_id].connections
-                )
-                if not has_connection:
-                    self.road_network.add_edge(node_id, nearest.id)
-
-        # 卸载站
-        for i, station in enumerate(self.unloading_stations):
-            node_id = -(100 + i + 1)
-            nearest = self.road_network._find_nearest_node(station.x, station.y)
-            if nearest and nearest.id >= 0:
-                has_connection = any(
-                    neighbor == nearest.id
-                    for neighbor, _ in self.road_network.nodes[node_id].connections
-                )
-                if not has_connection:
-                    self.road_network.add_edge(node_id, nearest.id)
-
-        # 停车场
-        nearest = self.road_network._find_nearest_node(self.parking_x, self.parking_y)
-        if nearest and nearest.id >= 0:
-            has_connection = any(
-                neighbor == nearest.id
-                for neighbor, _ in self.road_network.nodes[-999].connections
-            )
-            if not has_connection:
-                self.road_network.add_edge(-999, nearest.id)
+        # 注意：已移除自动连接站点到最近道路节点的逻辑
+        # 如果站点需要连接到道路网络，用户需要手动添加边
 
         # 矿卡
         self.truck_count = truck_config.get('count', 15)
